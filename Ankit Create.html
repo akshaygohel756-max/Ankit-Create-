@@ -1,0 +1,1940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ANKIT ONE | Everything you need. One place.</title>
+  <meta name="description" content="Personal digital toolkit created by Ankit Gohel. Fast, privacy-first, fully client-side tools.">
+  <meta name="theme-color" content="#030712">
+
+  <!-- QRCode.js for client-side QR code generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    /* ==========================================================================
+       RESET & BASE STYLES
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-overlay: rgba(3, 7, 18, 0.72);
+      --bg-overlay-heavy: rgba(3, 7, 18, 0.88);
+      --glass-bg: rgba(255, 255, 255, 0.05);
+      --glass-bg-hover: rgba(255, 255, 255, 0.09);
+      --glass-bg-active: rgba(255, 255, 255, 0.12);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --glass-border-glow: rgba(239, 68, 68, 0.35);
+      --text-main: #f9fafb;
+      --text-muted: #9ca3af;
+      --accent-red: #ef4444;
+      --accent-glow: rgba(239, 68, 68, 0.25);
+      --accent-gold: #f59e0b;
+      --sidebar-width: 260px;
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-xl: 28px;
+      --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --transition-fast: 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      --transition-smooth: 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Light Theme Overrides */
+    body.light-theme {
+      --bg-overlay: rgba(243, 244, 246, 0.75);
+      --bg-overlay-heavy: rgba(243, 244, 246, 0.92);
+      --glass-bg: rgba(255, 255, 255, 0.65);
+      --glass-bg-hover: rgba(255, 255, 255, 0.82);
+      --glass-bg-active: rgba(255, 255, 255, 0.95);
+      --glass-border: rgba(0, 0, 0, 0.1);
+      --text-main: #111827;
+      --text-muted: #4b5563;
+    }
+
+    body.reduce-motion * {
+      animation: none !important;
+      transition: none !important;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      font-family: var(--font-family);
+      background-color: #030712;
+      color: var(--text-main);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Personal Photo Background System */
+    .bg-canvas-wrapper {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: -2;
+      /* Background photo configuration point */
+      background-image: url('photo.jpg');
+      background-size: cover;
+      background-position: center top;
+      background-repeat: no-repeat;
+      transition: filter 0.5s ease;
+    }
+
+    .bg-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: -1;
+      background: radial-gradient(circle at 70% 30%, rgba(239, 68, 68, 0.15) 0%, transparent 60%), var(--bg-overlay);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: background 0.3s ease;
+    }
+
+    #particle-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    /* ==========================================================================
+       CINEMATIC LOADING SCREEN
+       ========================================================================== */
+    .loader-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-overlay-heavy);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.8s;
+    }
+
+    .loader-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader-content {
+      text-align: center;
+      animation: loaderGlow 3s infinite alternate ease-in-out;
+    }
+
+    .loader-logo {
+      font-size: 3rem;
+      font-weight: 900;
+      letter-spacing: 4px;
+      background: linear-gradient(135deg, #ffffff 0%, #ef4444 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+      text-transform: uppercase;
+    }
+
+    .loader-tagline {
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      letter-spacing: 2px;
+      margin-bottom: 2rem;
+      font-weight: 300;
+    }
+
+    .loader-author {
+      display: inline-block;
+      padding: 6px 18px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-xl);
+      font-size: 0.85rem;
+      letter-spacing: 1px;
+      color: var(--text-main);
+      box-shadow: 0 4px 20px var(--accent-glow);
+    }
+
+    @keyframes loaderGlow {
+      0% { transform: scale(0.98); filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.2)); }
+      100% { transform: scale(1.02); filter: drop-shadow(0 0 25px rgba(239, 68, 68, 0.6)); }
+    }
+
+    /* ==========================================================================
+       LAYOUT STRUCTURE
+       ========================================================================== */
+    .app-container {
+      display: flex;
+      min-height: 100vh;
+      position: relative;
+    }
+
+    /* Glass Sidebar (Desktop) */
+    .sidebar {
+      width: var(--sidebar-width);
+      height: 100vh;
+      position: fixed;
+      top: 0;
+      left: 0;
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-right: 1px solid var(--glass-border);
+      display: flex;
+      flex-direction: column;
+      z-index: 100;
+      padding: 2rem 1.25rem;
+      transition: transform var(--transition-smooth);
+    }
+
+    .brand-header {
+      margin-bottom: 2.5rem;
+    }
+
+    .brand-title {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      background: linear-gradient(135deg, #fff, var(--accent-red));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-subtitle {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .nav-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .nav-item button {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius-md);
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .nav-item button:hover {
+      background: var(--glass-bg-hover);
+      color: var(--text-main);
+      border-color: var(--glass-border);
+    }
+
+    .nav-item.active button {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(239, 68, 68, 0.05));
+      color: var(--text-main);
+      border-color: var(--accent-glow);
+      box-shadow: 0 4px 15px rgba(239, 68, 68, 0.15);
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 1rem;
+      border-top: 1px solid var(--glass-border);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* Main Content Area */
+    .main-content {
+      flex: 1;
+      margin-left: var(--sidebar-width);
+      padding: 2.5rem 3rem 6rem 3rem;
+      max-width: 1400px;
+      transition: margin var(--transition-smooth);
+    }
+
+    /* Mobile Bottom Navigation */
+    .mobile-bottom-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 70px;
+      background: var(--bg-overlay-heavy);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid var(--glass-border);
+      z-index: 1000;
+      justify-content: space-around;
+      align-items: center;
+      padding: 0 0.5rem;
+    }
+
+    .mobile-nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.7rem;
+      cursor: pointer;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+    }
+
+    .mobile-nav-btn.active {
+      color: var(--accent-red);
+    }
+
+    .mobile-nav-btn span.icon {
+      font-size: 1.25rem;
+    }
+
+    /* ==========================================================================
+       GLASS COMPONENTS & CARDS
+       ========================================================================== */
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      transition: all var(--transition-smooth);
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+    }
+
+    .glass-panel:hover {
+      border-color: rgba(255, 255, 255, 0.25);
+      box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.4);
+    }
+
+    /* Hero Section & Personal Greeting */
+    .hero-section {
+      margin-bottom: 2rem;
+    }
+
+    .greeting-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-xl);
+      font-size: 0.85rem;
+      color: var(--text-main);
+      margin-bottom: 1rem;
+    }
+
+    .hero-title {
+      font-size: 2.5rem;
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 0.5rem;
+    }
+
+    .hero-subtitle {
+      font-size: 1rem;
+      color: var(--text-muted);
+      margin-bottom: 2rem;
+    }
+
+    /* Smart Search Box */
+    .search-container {
+      position: relative;
+      max-width: 700px;
+      margin-bottom: 2.5rem;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 1.25rem 1.5rem 1.25rem 3.5rem;
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-xl);
+      color: var(--text-main);
+      font-size: 1.1rem;
+      outline: none;
+      transition: all var(--transition-smooth);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    .search-input:focus {
+      border-color: var(--accent-red);
+      box-shadow: 0 0 25px var(--accent-glow);
+      background: var(--glass-bg-hover);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 1.25rem;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 1.25rem;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    /* Grid Layouts */
+    .grid-tools {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .tool-card {
+      position: relative;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      user-select: none;
+    }
+
+    .tool-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--glass-border-glow);
+    }
+
+    .tool-card:active {
+      transform: scale(0.98);
+    }
+
+    .tool-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .tool-icon {
+      font-size: 1.75rem;
+      width: 45px;
+      height: 45px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--glass-bg);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--glass-border);
+    }
+
+    .fav-btn {
+      background: none;
+      border: none;
+      font-size: 1.2rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: transform var(--transition-fast);
+      padding: 4px;
+    }
+
+    .fav-btn.active {
+      color: var(--accent-gold);
+    }
+
+    .fav-btn:hover {
+      transform: scale(1.2);
+    }
+
+    .tool-name {
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    .tool-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* Section Headers */
+    .section-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Dashboard Widgets Section */
+    .dashboard-widgets {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2.5rem;
+    }
+
+    /* Stats Panel */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .stat-item {
+      background: var(--glass-bg);
+      padding: 1rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--glass-border);
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--accent-red);
+    }
+
+    .stat-lbl {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* "What Should I Do Now?" Interactive Card */
+    .activity-card {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+    }
+
+    .activity-result {
+      font-size: 1.1rem;
+      font-weight: 600;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 16px;
+      background: var(--glass-bg);
+      border-radius: var(--radius-md);
+      width: 100%;
+      border: 1px dashed var(--glass-border);
+    }
+
+    /* Buttons */
+    .btn-primary {
+      padding: 10px 20px;
+      background: linear-gradient(135deg, var(--accent-red), #b91c1c);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-md);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      box-shadow: 0 4px 15px var(--accent-glow);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px var(--accent-glow);
+    }
+
+    .btn-secondary {
+      padding: 10px 20px;
+      background: var(--glass-bg);
+      color: var(--text-main);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-md);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .btn-secondary:hover {
+      background: var(--glass-bg-hover);
+    }
+
+    /* ==========================================================================
+       MODAL / TOOL WINDOW SYSTEM
+       ========================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-overlay-heavy);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      opacity: 0;
+      visibility: hidden;
+      transition: all var(--transition-smooth);
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal-container {
+      width: 100%;
+      max-width: 650px;
+      max-height: 85vh;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-xl);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: scale(0.95) translateY(20px);
+      transition: all var(--transition-smooth);
+    }
+
+    .modal-overlay.active .modal-container {
+      transform: scale(1) translateY(0);
+    }
+
+    .modal-header {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.5rem;
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 50%;
+      transition: color var(--transition-fast);
+    }
+
+    .modal-close:hover {
+      color: var(--text-main);
+    }
+
+    .modal-body {
+      padding: 1.5rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* Input Controls inside Tools */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .form-input, .form-select, .form-textarea {
+      width: 100%;
+      padding: 10px 14px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-md);
+      color: var(--text-main);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color var(--transition-fast);
+    }
+
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      border-color: var(--accent-red);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .result-box {
+      background: var(--glass-bg-hover);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+    }
+
+    .result-val {
+      font-weight: 700;
+      color: var(--accent-red);
+    }
+
+    /* Stopwatch & Timer UI */
+    .timer-display {
+      font-size: 3rem;
+      font-family: monospace;
+      text-align: center;
+      margin: 1rem 0;
+      letter-spacing: 2px;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      padding: 12px 24px;
+      background: rgba(3, 7, 18, 0.9);
+      border: 1px solid var(--accent-red);
+      border-radius: var(--radius-md);
+      color: #fff;
+      font-size: 0.9rem;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      z-index: 3000;
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all var(--transition-smooth);
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* Privacy Banner */
+    .privacy-banner {
+      margin-top: 3rem;
+      padding: 1.25rem;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--glass-border);
+    }
+
+    /* Page Views Control */
+    .page-section {
+      display: none;
+    }
+
+    .page-section.active {
+      display: block;
+      animation: fadeIn 0.4s ease forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       RESPONSIVE DESIGN (MOBILE OPTIMIZATIONS)
+       ========================================================================== */
+    @media (max-width: 900px) {
+      .sidebar {
+        transform: translateX(-100%);
+      }
+
+      .main-content {
+        margin-left: 0;
+        padding: 1.5rem 1.25rem 6rem 1.25rem;
+      }
+
+      .mobile-bottom-nav {
+        display: flex;
+      }
+
+      .hero-title {
+        font-size: 1.8rem;
+      }
+
+      .grid-tools {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 0.85rem;
+      }
+
+      .tool-card {
+        padding: 1rem;
+      }
+
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+
+      .toast {
+        left: 1rem;
+        right: 1rem;
+        bottom: 5rem;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Personal Photo Canvas Overlay Background System -->
+  <div class="bg-canvas-wrapper" id="bgPhoto"></div>
+  <div class="bg-overlay"></div>
+  <canvas id="particle-canvas"></canvas>
+
+  <!-- Cinematic Loading Screen -->
+  <div class="loader-screen" id="loader">
+    <div class="loader-content">
+      <div class="loader-logo">ANKIT ONE</div>
+      <div class="loader-tagline">Everything you need. One place.</div>
+      <div class="loader-author">By Ankit Gohel</div>
+    </div>
+  </div>
+
+  <!-- App Structure -->
+  <div class="app-container">
+
+    <!-- Desktop Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="brand-header">
+        <div class="brand-title">ANKIT ONE</div>
+        <div class="brand-subtitle">By Ankit Gohel</div>
+      </div>
+      <ul class="nav-list">
+        <li class="nav-item active"><button onclick="switchTab('home', this)"><span class="icon">🏠</span> Home</button></li>
+        <li class="nav-item"><button onclick="switchTab('tools', this)"><span class="icon">⚡</span> Tools</button></li>
+        <li class="nav-item"><button onclick="switchTab('money', this)"><span class="icon">💰</span> Money</button></li>
+        <li class="nav-item"><button onclick="switchTab('time', this)"><span class="icon">⏰</span> Time</button></li>
+        <li class="nav-item"><button onclick="switchTab('text', this)"><span class="icon">📝</span> Text</button></li>
+        <li class="nav-item"><button onclick="switchTab('qr', this)"><span class="icon">📱</span> QR Code</button></li>
+        <li class="nav-item"><button onclick="switchTab('image', this)"><span class="icon">🖼️</span> Image</button></li>
+        <li class="nav-item"><button onclick="switchTab('favorites', this)"><span class="icon">❤️</span> Favorites</button></li>
+        <li class="nav-item"><button onclick="switchTab('settings', this)"><span class="icon">⚙️</span> Settings</button></li>
+      </ul>
+      <div class="sidebar-footer">
+        © ANKIT ONE • Ankit Gohel
+      </div>
+    </aside>
+
+    <!-- Main Content Display -->
+    <main class="main-content">
+
+      <!-- HOME TAB -->
+      <section id="tab-home" class="page-section active">
+        <div class="hero-section">
+          <div class="greeting-badge" id="greetingBadge">Good Day ☀️</div>
+          <h1 class="hero-title">ANKIT ONE</h1>
+          <p class="hero-subtitle">Everything you need. One place. Created by Ankit Gohel.</p>
+        </div>
+
+        <!-- Smart Search -->
+        <div class="search-container">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="smartSearch" class="search-input" placeholder="What do you need today? Try 'calculate 18% GST' or 'make QR'..." onkeyup="handleSearch(event)">
+        </div>
+
+        <!-- Quick Actions / Popular Tools -->
+        <div class="section-title">⚡ Quick Actions</div>
+        <div class="grid-tools" id="quickActionsGrid">
+          <!-- Cards injected via JS -->
+        </div>
+
+        <!-- Interactive Dashboard Widgets -->
+        <div class="dashboard-widgets">
+          <!-- Activity Suggester -->
+          <div class="glass-panel activity-card">
+            <div style="font-size: 1.1rem; font-weight: 700;">🎲 What should I do now?</div>
+            <div class="activity-result" id="activityResult">Click below for a positive idea!</div>
+            <button class="btn-primary" onclick="generateActivity()">Suggest Activity</button>
+          </div>
+
+          <!-- Stats Panel -->
+          <div class="glass-panel">
+            <div style="font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem;">🔥 ANKIT ONE Stats</div>
+            <div class="stats-grid">
+              <div class="stat-item">
+                <div class="stat-val" id="statStreak">1 Day</div>
+                <div class="stat-lbl">Daily Streak</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-val" id="statUses">0</div>
+                <div class="stat-lbl">Total Uses</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-val" id="statMostUsed">-</div>
+                <div class="stat-lbl">Top Tool</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-val" id="statAchievements">1</div>
+                <div class="stat-lbl">Achievements</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recently Used -->
+        <div class="section-title">🕘 Recently Used</div>
+        <div class="grid-tools" id="recentlyUsedGrid">
+          <div style="color: var(--text-muted); font-size: 0.9rem;">No tools used yet. Try opening one above!</div>
+        </div>
+      </section>
+
+      <!-- ALL TOOLS TAB -->
+      <section id="tab-tools" class="page-section">
+        <div class="section-title">⚡ All Digital Tools</div>
+        <div class="grid-tools" id="allToolsGrid"></div>
+      </section>
+
+      <!-- CATEGORY TABS -->
+      <section id="tab-money" class="page-section">
+        <div class="section-title">💰 Money & Finance Tools</div>
+        <div class="grid-tools" id="moneyToolsGrid"></div>
+      </section>
+
+      <section id="tab-time" class="page-section">
+        <div class="section-title">⏰ Time & Date Tools</div>
+        <div class="grid-tools" id="timeToolsGrid"></div>
+      </section>
+
+      <section id="tab-text" class="page-section">
+        <div class="section-title">📝 Text Utilities</div>
+        <div class="grid-tools" id="textToolsGrid"></div>
+      </section>
+
+      <section id="tab-qr" class="page-section">
+        <div class="section-title">📱 QR Code Generator</div>
+        <div class="grid-tools" id="qrToolsGrid"></div>
+      </section>
+
+      <section id="tab-image" class="page-section">
+        <div class="section-title">🖼️ Image Utilities</div>
+        <div class="grid-tools" id="imageToolsGrid"></div>
+      </section>
+
+      <section id="tab-favorites" class="page-section">
+        <div class="section-title">❤️ Your Favorites</div>
+        <div class="grid-tools" id="favoritesGrid"></div>
+      </section>
+
+      <!-- SETTINGS TAB -->
+      <section id="tab-settings" class="page-section">
+        <div class="section-title">⚙️ Settings & Preferences</div>
+        <div class="glass-panel" style="max-width: 600px; display: flex; flex-direction: column; gap: 1.25rem;">
+          <div class="result-row" style="align-items: center;">
+            <span>Theme Mode</span>
+            <button class="btn-secondary" onclick="toggleTheme()" id="themeBtn">🌙 Dark Mode</button>
+          </div>
+          <div class="result-row" style="align-items: center;">
+            <span>Animations</span>
+            <button class="btn-secondary" onclick="toggleMotion()" id="motionBtn">✨ Smooth Animations</button>
+          </div>
+          <div class="result-row" style="align-items: center;">
+            <span>Sound Effects</span>
+            <button class="btn-secondary" onclick="toggleSound()" id="soundBtn">🔊 Sound ON</button>
+          </div>
+          <hr style="border-color: var(--glass-border);">
+          <button class="btn-secondary" onclick="clearHistory()" style="color: #ef4444;">🗑️ Clear Tool History</button>
+          <button class="btn-secondary" onclick="resetAllData()" style="color: #ef4444;">🔄 Reset All Local Data</button>
+          <hr style="border-color: var(--glass-border);">
+          <div style="font-size: 0.9rem; color: var(--text-muted); text-align: center;">
+            <strong>ANKIT ONE</strong><br>
+            A premium personal digital toolkit created by <strong>Ankit Gohel</strong>.
+          </div>
+        </div>
+      </section>
+
+      <!-- Privacy Notice Banner -->
+      <div class="privacy-banner">
+        🔐 <strong>Your Privacy Matters:</strong> Whenever possible, ANKIT ONE processes your information directly in your browser. No data leaves your device.
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Mobile Fixed Bottom Navigation Bar -->
+  <nav class="mobile-bottom-nav">
+    <button class="mobile-nav-btn active" onclick="switchTab('home', this)"><span class="icon">🏠</span>Home</button>
+    <button class="mobile-nav-btn" onclick="switchTab('tools', this)"><span class="icon">⚡</span>Tools</button>
+    <button class="mobile-nav-btn" onclick="switchTab('favorites', this)"><span class="icon">❤️</span>Favs</button>
+    <button class="mobile-nav-btn" onclick="switchTab('settings', this)"><span class="icon">⚙️</span>Settings</button>
+  </nav>
+
+  <!-- Universal Modal Frame for Tools -->
+  <div class="modal-overlay" id="toolModal">
+    <div class="modal-container">
+      <div class="modal-header">
+        <div class="modal-title" id="modalTitle">Tool Title</div>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody">
+        <!-- Dynamic Tool UI Injected Here -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Universal Toast Component -->
+  <div class="toast" id="toast">Notification Message</div>
+
+  <!-- ==========================================================================
+       VANILLA JAVASCRIPT APP LOGIC
+       ========================================================================== -->
+  <script>
+    /* ==========================================================================
+       DATA & TOOL DEFINITIONS
+       ========================================================================== */
+    const TOOLS = [
+      { id: 'calc', name: 'Calculator', cat: 'money', icon: '🧮', desc: 'Standard & quick math computations.' },
+      { id: 'gst', name: 'GST Calculator', cat: 'money', icon: '💰', desc: 'Add or remove GST with tax split.' },
+      { id: 'discount', name: 'Discount Calc', cat: 'money', icon: '🏷️', desc: 'Calculate final prices & savings.' },
+      { id: 'percentage', name: 'Percentage Calc', cat: 'money', icon: '%', desc: 'Find % of values, growth & margins.' },
+      { id: 'emi', name: 'EMI Calculator', cat: 'money', icon: '🏦', desc: 'Loan monthly payments & total interest.' },
+      
+      { id: 'age', name: 'Age Calculator', cat: 'time', icon: '🎂', desc: 'Exact age in years, months & days.' },
+      { id: 'dateDiff', name: 'Date Difference', cat: 'time', icon: '📅', desc: 'Days & time gap between dates.' },
+      { id: 'stopwatch', name: 'Stopwatch', cat: 'time', icon: '⏱️', desc: 'Precision timer with lap history.' },
+      { id: 'timer', name: 'Countdown Timer', cat: 'time', icon: '⏳', desc: 'Custom countdown alerts.' },
+      
+      { id: 'wordCount', name: 'Word Counter', cat: 'text', icon: '📝', desc: 'Count words, chars & sentences.' },
+      { id: 'caseConv', name: 'Case Converter', cat: 'text', icon: '🔠', desc: 'UPPER, lower, Title & Sentence case.' },
+      { id: 'spaceRem', name: 'Space Remover', cat: 'text', icon: '✂️', desc: 'Trim extra spaces & blank lines.' },
+      { id: 'textUtil', name: 'Text Utilities', cat: 'text', icon: '🛠️', desc: 'Reverse, sort lines & deduplicate.' },
+      
+      { id: 'qrGen', name: 'QR Code Generator', cat: 'qr', icon: '📱', desc: 'Generate QR for Text, URL, WiFi & more.' },
+      
+      { id: 'imgResize', name: 'Image Resizer', cat: 'image', icon: '📐', desc: 'Scale dimensions directly in browser.' },
+      { id: 'imgCompress', name: 'Image Compressor', cat: 'image', icon: '🗜️', desc: 'Reduce image file size instantly.' },
+      { id: 'imgConvert', name: 'Format Converter', cat: 'image', icon: '🔄', desc: 'Convert PNG to JPG & JPG to PNG.' }
+    ];
+
+    const ACTIVITIES = [
+      "Take a short 5-minute walk 🚶",
+      "Drink a fresh glass of water 💧",
+      "Listen to your favorite track 🎧",
+      "Learn something new today 📚",
+      "Call or text a close friend 📞",
+      "Try one of today's digital tools ⚡",
+      "Take a deep breath & stretch 🌿"
+    ];
+
+    // Local Storage State Management
+    let state = {
+      favorites: JSON.parse(localStorage.getItem('ankit_favs')) || ['gst', 'qrGen', 'age'],
+      history: JSON.parse(localStorage.getItem('ankit_history')) || [],
+      usageCount: parseInt(localStorage.getItem('ankit_uses')) || 0,
+      toolStats: JSON.parse(localStorage.getItem('ankit_stats')) || {},
+      streak: parseInt(localStorage.getItem('ankit_streak')) || 1,
+      lastVisit: localStorage.getItem('ankit_last_visit') || new Date().toDateString(),
+      theme: localStorage.getItem('ankit_theme') || 'dark',
+      sound: localStorage.getItem('ankit_sound') !== 'false'
+    };
+
+    /* ==========================================================================
+       INITIALIZATION & LOADERS
+       ========================================================================== */
+    document.addEventListener('DOMContentLoaded', () => {
+      // Handle Loading Screen Transition
+      setTimeout(() => {
+        const loader = document.getElementById('loader');
+        loader.classList.add('hidden');
+      }, 1800);
+
+      initParticles();
+      updateGreeting();
+      checkStreak();
+      renderTools();
+      updateStatsUI();
+      applyTheme();
+    });
+
+    // Particle Background Effect
+    function initParticles() {
+      const canvas = document.getElementById('particle-canvas');
+      const ctx = canvas.getContext('2d');
+      let width = canvas.width = window.innerWidth;
+      let height = canvas.height = window.innerHeight;
+
+      window.addEventListener('resize', () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      });
+
+      const particles = Array.from({ length: 35 }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 2 + 1,
+        dx: (Math.random() - 0.5) * 0.5,
+        dy: (Math.random() - 0.5) * 0.5,
+        o: Math.random() * 0.5 + 0.2
+      }));
+
+      function animate() {
+        ctx.clearRect(0, 0, width, height);
+        particles.forEach(p => {
+          p.x += p.dx;
+          p.y += p.dy;
+          if (p.x < 0 || p.x > width) p.dx *= -1;
+          if (p.y < 0 || p.y > height) p.dy *= -1;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(239, 68, 68, ${p.o})`;
+          ctx.fill();
+        });
+        requestAnimationFrame(animate);
+      }
+      animate();
+    }
+
+    // Personal Greeting System
+    function updateGreeting() {
+      const hour = new Date().getHours();
+      let text = "Good Day ☀️";
+      if (hour >= 5 && hour < 12) text = "Good Morning ☀️";
+      else if (hour >= 12 && hour < 17) text = "Good Afternoon 🌤️";
+      else if (hour >= 17 && hour < 22) text = "Good Evening 🌆";
+      else text = "Good Night 🌙";
+      document.getElementById('greetingBadge').innerText = text;
+    }
+
+    // Streak System
+    function checkStreak() {
+      const today = new Date().toDateString();
+      if (state.lastVisit !== today) {
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        if (state.lastVisit === yesterday.toDateString()) {
+          state.streak += 1;
+        } else {
+          state.streak = 1;
+        }
+        state.lastVisit = today;
+        localStorage.setItem('ankit_streak', state.streak);
+        localStorage.setItem('ankit_last_visit', today);
+      }
+    }
+
+    /* ==========================================================================
+       NAVIGATION & UI RENDERERS
+       ========================================================================== */
+    function switchTab(tabId, el) {
+      document.querySelectorAll('.page-section').forEach(sec => sec.classList.remove('active'));
+      const target = document.getElementById(`tab-${tabId}`);
+      if (target) target.classList.add('active');
+
+      document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+      if (el && el.parentElement.classList.contains('nav-item')) {
+        el.parentElement.classList.add('active');
+      }
+
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => btn.classList.remove('active'));
+      if (el && el.classList.contains('mobile-nav-btn')) {
+        el.classList.add('active');
+      }
+
+      if (tabId === 'favorites') renderFavoritesTab();
+    }
+
+    function createToolCard(tool) {
+      const isFav = state.favorites.includes(tool.id);
+      return `
+        <div class="glass-panel tool-card" onclick="openTool('${tool.id}')">
+          <div class="tool-card-header">
+            <div class="tool-icon">${tool.icon}</div>
+            <button class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFav(event, '${tool.id}')">★</button>
+          </div>
+          <div class="tool-name">${tool.name}</div>
+          <div class="tool-desc">${tool.desc}</div>
+        </div>
+      `;
+    }
+
+    function renderTools() {
+      const quickIds = ['calc', 'gst', 'qrGen', 'age', 'timer', 'wordCount'];
+      const quickTools = TOOLS.filter(t => quickIds.includes(t.id));
+      document.getElementById('quickActionsGrid').innerHTML = quickTools.map(createToolCard).join('');
+
+      document.getElementById('allToolsGrid').innerHTML = TOOLS.map(createToolCard).join('');
+      document.getElementById('moneyToolsGrid').innerHTML = TOOLS.filter(t => t.cat === 'money').map(createToolCard).join('');
+      document.getElementById('timeToolsGrid').innerHTML = TOOLS.filter(t => t.cat === 'time').map(createToolCard).join('');
+      document.getElementById('textToolsGrid').innerHTML = TOOLS.filter(t => t.cat === 'text').map(createToolCard).join('');
+      document.getElementById('qrToolsGrid').innerHTML = TOOLS.filter(t => t.cat === 'qr').map(createToolCard).join('');
+      document.getElementById('imageToolsGrid').innerHTML = TOOLS.filter(t => t.cat === 'image').map(createToolCard).join('');
+
+      renderRecentlyUsed();
+    }
+
+    function renderFavoritesTab() {
+      const favTools = TOOLS.filter(t => state.favorites.includes(t.id));
+      const grid = document.getElementById('favoritesGrid');
+      if (favTools.length === 0) {
+        grid.innerHTML = '<div style="color: var(--text-muted);">No favorite tools added yet. Click the star icon on any tool card!</div>';
+      } else {
+        grid.innerHTML = favTools.map(createToolCard).join('');
+      }
+    }
+
+    function toggleFav(e, toolId) {
+      e.stopPropagation();
+      if (state.favorites.includes(toolId)) {
+        state.favorites = state.favorites.filter(id => id !== toolId);
+        showToast("Removed from Favorites");
+      } else {
+        state.favorites.push(toolId);
+        showToast("Added to Favorites ❤️");
+      }
+      localStorage.setItem('ankit_favs', JSON.stringify(state.favorites));
+      renderTools();
+      if (document.getElementById('tab-favorites').classList.contains('active')) {
+        renderFavoritesTab();
+      }
+    }
+
+    /* ==========================================================================
+       STATISTICS & RECENT USAGE
+       ========================================================================== */
+    function recordToolUsage(toolId) {
+      state.usageCount++;
+      state.toolStats[toolId] = (state.toolStats[toolId] || 0) + 1;
+
+      // Add to recent history (unique top 4)
+      state.history = [toolId, ...state.history.filter(id => id !== toolId)].slice(0, 4);
+
+      localStorage.setItem('ankit_uses', state.usageCount);
+      localStorage.setItem('ankit_stats', JSON.stringify(state.toolStats));
+      localStorage.setItem('ankit_history', JSON.stringify(state.history));
+
+      updateStatsUI();
+      renderRecentlyUsed();
+    }
+
+    function updateStatsUI() {
+      document.getElementById('statStreak').innerText = `${state.streak} Day${state.streak > 1 ? 's' : ''}`;
+      document.getElementById('statUses').innerText = state.usageCount;
+
+      // Calculate Most Used
+      let mostUsedId = '-';
+      let maxUses = 0;
+      for (const [id, count] of Object.entries(state.toolStats)) {
+        if (count > maxUses) {
+          maxUses = count;
+          mostUsedId = id;
+        }
+      }
+      const toolObj = TOOLS.find(t => t.id === mostUsedId);
+      document.getElementById('statMostUsed').innerText = toolObj ? toolObj.name.split(' ')[0] : '-';
+
+      // Achievements
+      let ach = 1;
+      if (state.usageCount >= 10) ach++;
+      if (state.usageCount >= 50) ach++;
+      if (state.streak >= 7) ach++;
+      if (state.favorites.length >= 5) ach++;
+      document.getElementById('statAchievements').innerText = ach;
+    }
+
+    function renderRecentlyUsed() {
+      const container = document.getElementById('recentlyUsedGrid');
+      if (state.history.length === 0) {
+        container.innerHTML = '<div style="color: var(--text-muted); font-size: 0.9rem;">No tools used yet. Try opening one above!</div>';
+        return;
+      }
+      const recentTools = state.history.map(id => TOOLS.find(t => t.id === id)).filter(Boolean);
+      container.innerHTML = recentTools.map(createToolCard).join('');
+    }
+
+    /* ==========================================================================
+       SMART SEARCH SYSTEM
+       ========================================================================== */
+    function handleSearch(e) {
+      const query = e.target.value.toLowerCase().trim();
+      if (e.key === 'Enter' && query.length > 0) {
+        // Smart keyword mapping
+        if (query.includes('gst') || query.includes('tax')) openTool('gst');
+        else if (query.includes('age') || query.includes('birthday')) openTool('age');
+        else if (query.includes('qr') || query.includes('wifi')) openTool('qrGen');
+        else if (query.includes('timer') || query.includes('countdown')) openTool('timer');
+        else if (query.includes('stopwatch')) openTool('stopwatch');
+        else if (query.includes('discount') || query.includes('sale')) openTool('discount');
+        else if (query.includes('word') || query.includes('character')) openTool('wordCount');
+        else if (query.includes('calc') || query.includes('calculate')) openTool('calc');
+        else if (query.includes('resize') || query.includes('compress') || query.includes('image')) openTool('imgResize');
+        else {
+          showToast("No exact tool match. Showing all tools!");
+          switchTab('tools');
+        }
+      }
+    }
+
+    function generateActivity() {
+      const rand = ACTIVITIES[Math.floor(Math.random() * ACTIVITIES.length)];
+      document.getElementById('activityResult').innerText = rand;
+    }
+
+    /* ==========================================================================
+       TOOL MODAL ROUTER & ENGINES
+       ========================================================================== */
+    function openTool(toolId) {
+      const tool = TOOLS.find(t => t.id === toolId);
+      if (!tool) return;
+
+      recordToolUsage(toolId);
+
+      document.getElementById('modalTitle').innerHTML = `${tool.icon} ${tool.name}`;
+      const body = document.getElementById('modalBody');
+      body.innerHTML = '';
+
+      // Route to tool UI builder
+      switch (toolId) {
+        case 'calc': buildCalculator(body); break;
+        case 'gst': buildGSTCalculator(body); break;
+        case 'discount': buildDiscountCalculator(body); break;
+        case 'percentage': buildPercentageCalculator(body); break;
+        case 'emi': buildEMICalculator(body); break;
+        case 'age': buildAgeCalculator(body); break;
+        case 'dateDiff': buildDateDiffCalculator(body); break;
+        case 'stopwatch': buildStopwatch(body); break;
+        case 'timer': buildTimer(body); break;
+        case 'wordCount': buildWordCounter(body); break;
+        case 'caseConv': buildCaseConverter(body); break;
+        case 'spaceRem': buildSpaceRemover(body); break;
+        case 'textUtil': buildTextUtilities(body); break;
+        case 'qrGen': buildQRGenerator(body); break;
+        case 'imgResize': buildImageResizer(body); break;
+        case 'imgCompress': buildImageCompressor(body); break;
+        case 'imgConvert': buildImageConverter(body); break;
+        default: body.innerHTML = '<div>Tool coming soon!</div>';
+      }
+
+      document.getElementById('toolModal').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('toolModal').classList.remove('active');
+      // Clear timers if active
+      if (window.activeStopwatchInterval) clearInterval(window.activeStopwatchInterval);
+      if (window.activeTimerInterval) clearInterval(window.activeTimerInterval);
+    }
+
+    /* --- TOOL IMPLEMENTATIONS --- */
+
+    // 1. Calculator
+    function buildCalculator(container) {
+      container.innerHTML = `
+        <div class="form-group">
+          <input type="text" id="calcDisplay" class="form-input" style="font-size: 1.8rem; text-align: right;" readonly value="0">
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;">
+          <button class="btn-secondary" onclick="calcInput('C')">C</button>
+          <button class="btn-secondary" onclick="calcInput('(')">(</button>
+          <button class="btn-secondary" onclick="calcInput(')')">)</button>
+          <button class="btn-primary" onclick="calcInput('/')">÷</button>
+          <button class="btn-secondary" onclick="calcInput('7')">7</button>
+          <button class="btn-secondary" onclick="calcInput('8')">8</button>
+          <button class="btn-secondary" onclick="calcInput('9')">9</button>
+          <button class="btn-primary" onclick="calcInput('*')">×</button>
+          <button class="btn-secondary" onclick="calcInput('4')">4</button>
+          <button class="btn-secondary" onclick="calcInput('5')">5</button>
+          <button class="btn-secondary" onclick="calcInput('6')">6</button>
+          <button class="btn-primary" onclick="calcInput('-')">-</button>
+          <button class="btn-secondary" onclick="calcInput('1')">1</button>
+          <button class="btn-secondary" onclick="calcInput('2')">2</button>
+          <button class="btn-secondary" onclick="calcInput('3')">3</button>
+          <button class="btn-primary" onclick="calcInput('+')">+</button>
+          <button class="btn-secondary" onclick="calcInput('0')">0</button>
+          <button class="btn-secondary" onclick="calcInput('.')">.</button>
+          <button class="btn-secondary" onclick="calcInput('DEL')">⌫</button>
+          <button class="btn-primary" onclick="calcInput('=')">=</button>
+        </div>
+      `;
+    }
+    window.calcInput = function(val) {
+      const disp = document.getElementById('calcDisplay');
+      if (val === 'C') disp.value = '0';
+      else if (val === 'DEL') disp.value = disp.value.slice(0, -1) || '0';
+      else if (val === '=') {
+        try { disp.value = eval(disp.value.replace(/×/g, '*').replace(/÷/g, '/')); }
+        catch { disp.value = 'Error'; }
+      } else {
+        if (disp.value === '0' || disp.value === 'Error') disp.value = val;
+        else disp.value += val;
+      }
+    };
+
+    // 2. GST Calculator
+    function buildGSTCalculator(container) {
+      container.innerHTML = `
+        <div class="form-group">
+          <label class="form-label">Amount (₹)</label>
+          <input type="number" id="gstAmount" class="form-input" value="1000" oninput="runGST()">
+        </div>
+        <div class="form-group">
+          <label class="form-label">GST Rate (%)</label>
+          <select id="gstRate" class="form-select" onchange="runGST()">
+            <option value="5">5%</option>
+            <option value="12">12%</option>
+            <option value="18" selected>18%</option>
+            <option value="28">28%</option>
+          </select>
+        </div>
+        <div class="result-box" id="gstResults"></div>
+      `;
+      runGST();
+    }
+    window.runGST = function() {
+      const amt = parseFloat(document.getElementById('gstAmount').value) || 0;
+      const rate = parseFloat(document.getElementById('gstRate').value) || 0;
+      const gstVal = (amt * rate) / 100;
+      const totalAdd = amt + gstVal;
+      const cgst = gstVal / 2;
+      const sgst = gstVal / 2;
+
+      document.getElementById('gstResults').innerHTML = `
+        <div class="result-row"><span>Original Amount:</span> <span>₹${amt.toFixed(2)}</span></div>
+        <div class="result-row"><span>CGST (${rate/2}%):</span> <span>₹${cgst.toFixed(2)}</span></div>
+        <div class="result-row"><span>SGST (${rate/2}%):</span> <span>₹${sgst.toFixed(2)}</span></div>
+        <div class="result-row"><span>Total GST Amount:</span> <span>₹${gstVal.toFixed(2)}</span></div>
+        <hr style="border-color:var(--glass-border)">
+        <div class="result-row" style="font-size:1.1rem; font-weight:700;"><span>Total (Added):</span> <span class="result-val">₹${totalAdd.toFixed(2)}</span></div>
+      `;
+    };
+
+    // 3. Discount Calculator
+    function buildDiscountCalculator(container) {
+      container.innerHTML = `
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Original Price</label>
+            <input type="number" id="discPrice" class="form-input" value="1500" oninput="runDiscount()">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Discount (%)</label>
+            <input type="number" id="discPercent" class="form-input" value="20" oninput="runDiscount()">
+          </div>
+        </div>
+        <div class="result-box" id="discResults"></div>
+      `;
+      runDiscount();
+    }
+    window.runDiscount = function() {
+      const price = parseFloat(document.getElementById('discPrice').value) || 0;
+      const disc = parseFloat(document.getElementById('discPercent').value) || 0;
+      const savings = (price * disc) / 100;
+      const finalPrice = price - savings;
+
+      document.getElementById('discResults').innerHTML = `
+        <div class="result-row"><span>You Save:</span> <span style="color:#10b981; font-weight:700;">₹${savings.toFixed(2)}</span></div>
+        <div class="result-row" style="font-size:1.1rem; font-weight:700;"><span>Final Price:</span> <span class="result-val">₹${finalPrice.toFixed(2)}</span></div>
+      `;
+    };
+
+    // 4. Percentage Calculator
+    function buildPercentageCalculator(container) {
+      container.innerHTML = `
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">What is X %</label>
+            <input type="number" id="percX" class="form-input" value="15" oninput="runPerc()">
+          </div>
+          <div class="form-group">
+            <label class="form-label">of Y ?</label>
+            <input type="number" id="percY" class="form-input" value="500" oninput="runPerc()">
+          </div>
+        </div>
+        <div class="result-box" id="percResults"></div>
+      `;
+      runPerc();
+    }
+    window.runPerc = function() {
+      const x = parseFloat(document.getElementById('percX').value) || 0;
+      const y = parseFloat(document.getElementById('percY').value) || 0;
+      const res = (x / 100) * y;
+      document.getElementById('percResults').innerHTML = `
+        <div class="result-row" style="font-size:1.1rem; font-weight:700;"><span>Result:</span> <span class="result-val">${res.toFixed(2)}</span></div>
+      `;
+    };
+
+    // 5. EMI Calculator
+    function buildEMICalculator(container) {
+      container.innerHTML = `
+        <div class="form-group">
+          <label class="form-label">Loan Amount (₹)</label>
+          <input type="number" id="emiAmount" class="form-input" value="500000" oninput="runEMI()">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Interest Rate (% p.a)</label>
+            <input type="number" id="emiRate" class="form-input" value="8.5" oninput="runEMI()">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tenure (Months)</label>
+            <input type="number" id="emiTenure" class="form-input" value="36" oninput="runEMI()">
+          </div>
+        </div>
+        <div class="result-box" id="emiResults"></div>
+      `;
+      runEMI();
+    }
+    window.runEMI = function() {
+      const p = parseFloat(document.getElementById('emiAmount').value) || 0;
+      const r = (parseFloat(document.getElementById('emiRate').value) || 0) / 12 / 100;
+      const n = parseFloat(document.getElementById('emiTenure').value) || 0;
+
+      if (p <= 0 || r <= 0 || n <= 0) return;
+
+      const emi = (p * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+      const totalPay = emi * n;
+      const totalInt = totalPay - p;
+
+      document.getElementById('emiResults').innerHTML = `
+        <div class="result-row"><span>Monthly EMI:</span> <span class="result-val">₹${emi.toFixed(2)}</span></div>
+        <div class="result-row"><span>Total Interest:</span> <span>₹${totalInt.toFixed(2)}</span></div>
+        <div class="result-row"><span>Total Payable:</span> <span>₹${totalPay.toFixed(2)}</span></div>
+      `;
+    };
+
+    // 6. Age Calculator
+    function buildAgeCalculator(container) {
+      container.innerHTML = `
+        <div class="form-group">
+          <label class="form-label">Select Birth Date</label>
+          <input type="date" id="ageDob" class="form-input" onchange="runAge()">
+        </div>
+        <div class="result-box" id="ageResults">Select a date above</div>
+      `;
+    }
+    window.runAge = function() {
+      const dobVal = document.getElementById('ageDob').value;
+      if (!dobVal) return;
+      const dob = new Date(dobVal);
+      const today = new Date();
+
+      let yrs = today.getFullYear() - dob.getFullYear();
+      let months = today.getMonth() - dob.getMonth();
+      let days = today.getDate() - dob.getDate();
+
+      if (days < 0) {
+        months--;
+        days += new Date(today.getFullYear(), today.getMonth(), 0).getDate();
+      }
+      if (months < 0) {
+        yrs--;
+        months += 12;
+      }
+
+      const diffTime = Math.abs(today - dob);
+      const totalDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+      document.getElementById('ageResults').innerHTML = `
+        <div class="result-row" style="font-size:1.1rem; font-weight:700;"><span>Exact Age:</span> <span class="result-val">${yrs} Ys, ${months} Ms, ${days} Ds</span></div>
+        <div class="result-row"><span>Total Days Lived:</span> <span>${totalDays} Days</span></div>
+      `;
+    };
+
+    // 7. Date Difference
+    function buildDateDiffCalculator(container) {
+      container.innerHTML = `
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Start Date</label>
+            <input type="date" id="dateStart" class="form-input" onchange="runDateDiff()">
+          </div>
+          <div class="form-group">
+            <label class="form-label">End Date</label>
+            <input type="date" id="dateEnd" class="form-input" onchange="runDateDiff()">
+          </div>
+        </div>
+        <div class="result-box" id="dateDiffResults">Select both dates</div>
+      `;
+    }
+    window.runDateDiff = function() {
+      const d1 = new Date(document.getElementById('dateStart').value);
+      const d2 = new Date(document.getElementById('dateEnd').value);
+      if (isNaN(d1) || isNaN(d2)) return;
+
+      const diffTime = Math.abs(d2 - d1);
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+      document.getElementById('dateDiffResults').innerHTML = `
+        <div class="result-row" style="font-size:1.1rem; font-weight:700;"><span>Difference:</span> <span class="result-val">${diffDays} Days</span></div>
+      `;
+    };
+
+    // 8. Stopwatch
+    function buildStopwatch(container) {
+      container.innerHTML = `
+        <div class="timer-display" id="swDisplay">00:00:00.00</div>
+        <div style="display:flex; gap:10px; justify-content:center;">
+          <button class="btn-primary" onclick="startSW()">Start</button>
+          <button class="btn-secondary" onclick="pauseSW()">Pause</button>
+          <button class="btn-secondary" onclick="resetSW()">Reset</button>
+        </div>
+      `;
+    }
+    let swElapsed = 0, swTimer = null;
+    window.startSW = function() {
+      if (swTimer) return;
+      const start = Date.now() - swElapsed;
+      swTimer = setInterval(() => {
+        swElapsed = Date.now() - start;
+        const ms = Math.floor((swElapsed % 1000) / 10);
+        const sec = Math.floor((swElapsed / 1000) % 60);
+        const min = Math.floor((swElapsed / (1000 * 60)) % 60);
+        document.getElementById('swDisplay').innerText = 
+          `${String(min).padStart(2,'0')}:${String(sec).padStart(2,'0')}.${String(ms).padStart(2,'0')}`;
+      }, 10);
+      window.activeStopwatchInterval = swTimer;
+    };
+    window.pauseSW = function() { clearInterval(swTimer); swTimer = null; };
+    window.resetSW = function() { pauseSW(); swElapsed = 0; document.getElementById('swDisplay').innerText = "00:00:00.00"; };
+
+    // 9. Countdown Timer
+    function buildTimer(container) {
+      container.innerHTML = `
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Mins</label><input type="number" id="tmMin" class="form-input" value="5"></div>
+          <div class="form-group"><label class="form-label">Secs</label><input type="number" id="tmSec" class="form-input" value="0"></div>
+        </div>
+        <div class="timer-display" id="tmDisplay">05:00</div>
+        <div style="display:flex; gap:10px; justify-content:center;">
+          <button class="btn-primary" onclick="startTimer()">Start</button>
+          <button class="btn-secondary" onclick="resetTimer()">Reset</button>
+        </div>
+      `;
+    }
+    let tmInterval = null;
+    window.startTimer = function() {
+      if (tmInterval) clearInterval(tmInterval);
+      let total = (parseInt(document.getElementById('tmMin').value) || 0) * 60 + (parseInt(document.getElementById('tmSec').value) || 0);
+      tmInterval = setInterval(() => {
+        if (total <= 0) {
+          clearInterval(tmInterval);
+          showToast("⏳ Time is up!");
+          return;
+        }
+        total--;
+        const m = Math.floor(total / 60);
+        const s = total % 60;
+        document.getElementById('tmDisplay').innerText = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+      }, 1000);
+      window.activeTimerInterval = tmInterval;
+    };
+    window.resetTimer = function() { if (tmInterval) clearInterval(tmInterval); document.getElementById('tmDisplay').innerText = "00:00"; };
+
+    // 10. Word Counter
+    function buildWordCounter(container) {
+      container.innerHTML = `
+        <div class="form-group">
+          <textarea id="wordInput" class="form-textarea" rows="6" placeholder="Paste or type text here..." oninput="runWordCount()"></textarea>
+        </div>
+        <div class="result-box" id="wordResults">Type above to see stats...</div>
+      `;
+    }
+    window.runWordCount = function() {
+      const txt = document.getElementById('wordInput').value;
+      const words = txt.trim() ? txt.trim().split(/\s+/).length : 0;
+      const chars = txt.length;
+      const sentences = txt.split(/[.!?]+/).filter(Boolean).length;
+
+      document.getElementById('wordResults').innerHTML = `
+        <div class="result-row"><span>Words:</span> <span class="result-val">${words}</span></div>
+        <div class="result-row"><span>Characters:</span> <span>${chars}</span></div>
+        <div class="result-row"><span>Sentences:</span> <span>${sentences}</span></div>
+      `;
+    };
+
+    // 11. Case Converter
+    function buildCaseConverter(container) {
+      container.innerHTML = `
+        <div class="form-group">
+          <textarea id="caseInput" class="form-textarea" rows="5" placeholder="Enter text..."></textarea>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <button class="btn-secondary" onclick="convertCase('UPPER')">UPPERCASE</button>
+          <button class="btn-secondary" onclick="convertCase('lower')">lowercase</button>
+          <button class="btn-secondary" onclick="convertCase('title')">Title Case</button>
+          <button class="btn-primary" onclick="copyCase()">Copy Text</button>
+        </div>
+      `;
+    }
+    window.convertCase = function(type) {
+      const el = document.getElementById('caseInput');
+      if (type === 'UPPER') el.value = el.value.toUpperCase();
+      if (type === 'lower') el.value = el.value.toLowerCase();
+      if (type === 'title') {
+        el.value = el.value.toLowerCase().replace(/(?:^|\s)\w/g, match => match.toUpperCase());
+      }
+    };
+    window.copyCase = function() {
+      navigator.clipboard.writeText(document.getElementById('caseInput').value);
+      showToast("Copied to clipboard!");
+    };
+
+    // 12. Space Remover
+    function buildSpaceRemover(container) {
+      container.innerHTML = `
+        <div class="form-group">
+          <textarea id="spaceInput" class="form-textarea" rows="5" placeholder="Paste text with extra spaces..."></textarea>
+        </div>
+        <button class="btn-primary" onclick="runSpaceRem()">Trim Extra Spaces</button>
+      `;
+    }
+    window.runSpaceRem = function() {
+      const el = document.getElementById('spaceInput');
+      el.value = el.value.replace(/\s+/g, ' ').trim();
+      showToast("Cleaned extra spaces!");
+    };
+
+    // 13. Text Utilities
+    function buildTextUtilities(container) {
+      container.innerHTML = `
+        <div class="form-group">
+          <textarea id="utilInput" class="form-textarea" rows="5" placeholder="Enter text..."></textarea>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <button class="btn-secondary" onclick="textUtilAction('reverse')">Reverse</button>
+          <button class="btn-secondary" onclick="textUtilAction('sort')">Sort Lines</button>
+          <button class="btn-secondary" onclick="textUtilAction('dedupe')">Remove Duplicates</button>
+          <button class="btn-primary" onclick="textUtilAction('copy')">Copy Result</button>
+        </div>
+      `;
+    }
+    window.textUtilAction = function(act) {
+      const el = document.getElementById('utilInput');
+      if (act === 'reverse') el.value = el.value.split('').reverse().join('');
+      if (act === 'sort') el.value = el.value.split('\n').sort().join('\n');
+      if (act === 'dedupe') el.value = [...new Set(el.value.split('\n'))].join('\n');
+      if (act === 'copy') { navigator.clipboard.writeText(el.value); showToast("Copied!"); }
+    };
+
+    // 14. QR Code Generator
+    function buildQRGenerator(container) {
+      container.innerHTML = `
+        <div class="form-group">
+          <label class="form-label">Text or URL for QR</label>
+          <input type="text" id="qrText" class="form-input" value="https://github.com">
+        </div>
+        <button class="btn-primary" onclick="generateQR()">Generate QR Code</button>
+        <div id="qrRender" style="display:flex; justify-content:center; margin-top:1.5rem; padding:1rem; background:#fff; border-radius:12px;"></div>
+      `;
+      generateQR();
+    }
+    window.generateQR = function() {
+      const box = document.getElementById('qrRender');
+      const text = document.getElementById('qrText').value || 'ANKIT ONE';
+      box.innerHTML = '';
+      new QRCode(box, {
+        text: text,
+        width: 180,
+        height: 180
+      });
+    };
+
+    // 15. Image Resizer
+    function buildImageResizer(container) {
+      container.innerHTML = `
+        <div class="form-group">
+          <label class="form-label">Select Image</label>
+          <input type="file" id="imgFileInput" class="form-input" accept="image/*" onchange="loadImgPreview(event)">
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Width (px)</label><input type="number" id="imgW" class="form-input" value="500"></div>
+          <div class="form-group"><label class="form-label">Height (px)</label><input type="number" id="imgH" class="form-input" value="500"></div>
+        </div>
+        <button class="btn-primary" onclick="processImageResize()">Resize & Download</button>
+        <canvas id="imgCanvas" style="display:none;"></canvas>
+      `;
+    }
+    let loadedImg = null;
+    window.loadImgPreview = function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        loadedImg = new Image();
+        loadedImg.onload = () => {
+          document.getElementById('imgW').value = loadedImg.width;
+          document.getElementById('imgH').value = loadedImg.height;
+        };
+        loadedImg.src = evt.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+    window.processImageResize = function() {
+      if (!loadedImg) { showToast("Please select an image first!"); return; }
+      const canvas = document.getElementById('imgCanvas');
+      const w = parseInt(document.getElementById('imgW').value);
+      const h = parseInt(document.getElementById('imgH').value);
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(loadedImg, 0, 0, w, h);
+      
+      const link = document.createElement('a');
+      link.download = 'resized-image.png';
+      link.href = canvas.toDataURL();
+      link.click();
+      showToast("Downloaded resized image!");
+    };
+
+    // 16. Image Compressor
+    function buildImageCompressor(container) {
+      container.innerHTML = `
+        <div class="form-group">
+          <label class="form-label">Select Image</label>
+          <input type="file" class="form-input" accept="image/*" onchange="loadImgPreview(event)">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Quality Level (10% - 100%)</label>
+          <input type="range" id="imgQuality" min="0.1" max="1" step="0.1" value="0.7" style="width:100%;">
+        </div>
+        <button class="btn-primary" onclick="processImageCompress()">Compress & Download</button>
+      `;
+    }
+    window.processImageCompress = function() {
+      if (!loadedImg) { showToast("Please select an image first!"); return; }
+      const canvas = document.getElementById('imgCanvas');
+      canvas.width = loadedImg.width; canvas.height = loadedImg.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(loadedImg, 0, 0);
+      
+      const q = parseFloat(document.getElementById('imgQuality').value);
+      const link = document.createElement('a');
+      link.download = 'compressed-image.jpg';
+      link.href = canvas.toDataURL('image/jpeg', q);
+      link.click();
+      showToast("Downloaded compressed image!");
+    };
+
+    // 17. Image Converter
+    function buildImageConverter(container) {
+      container.innerHTML = `
+        <div class="form-group">
+          <label class="form-label">Select Image</label>
+          <input type="file" class="form-input" accept="image/*" onchange="loadImgPreview(event)">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Convert Format To</label>
+          <select id="targetFormat" class="form-select">
+            <option value="image/png">PNG</option>
+            <option value="image/jpeg">JPG</option>
+            <option value="image/webp">WEBP</option>
+          </select>
+        </div>
+        <button class="btn-primary" onclick="processImageConvert()">Convert & Download</button>
+      `;
+    }
+    window.processImageConvert = function() {
+      if (!loadedImg) { showToast("Please select an image first!"); return; }
+      const canvas = document.getElementById('imgCanvas');
+      canvas.width = loadedImg.width; canvas.height = loadedImg.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(loadedImg, 0, 0);
+      
+      const fmt = document.getElementById('targetFormat').value;
+      const ext = fmt.split('/')[1];
+      const link = document.createElement('a');
+      link.download = `converted-image.${ext}`;
+      link.href = canvas.toDataURL(fmt);
+      link.click();
+      showToast(`Converted & downloaded as ${ext.toUpperCase()}!`);
+    };
+
+    /* ==========================================================================
+       SETTINGS & SYSTEM PREFERENCES
+       ========================================================================== */
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('ankit_theme', state.theme);
+      applyTheme();
+    }
+
+    function applyTheme() {
+      if (state.theme === 'light') {
+        document.body.classList.add('light-theme');
+        document.getElementById('themeBtn').innerText = '☀️ Light Mode';
+      } else {
+        document.body.classList.remove('light-theme');
+        document.getElementById('themeBtn').innerText = '🌙 Dark Mode';
+      }
+    }
+
+    function toggleMotion() {
+      document.body.classList.toggle('reduce-motion');
+      const isReduced = document.body.classList.contains('reduce-motion');
+      document.getElementById('motionBtn').innerText = isReduced ? '✨ Reduced Motion' : '✨ Smooth Animations';
+    }
+
+    function toggleSound() {
+      state.sound = !state.sound;
+      localStorage.setItem('ankit_sound', state.sound);
+      document.getElementById('soundBtn').innerText = state.sound ? '🔊 Sound ON' : '🔇 Sound OFF';
+    }
+
+    function clearHistory() {
+      state.history = [];
+      localStorage.removeItem('ankit_history');
+      renderRecentlyUsed();
+      showToast("History cleared!");
+    }
+
+    function resetAllData() {
+      if (confirm("Reset all stored favorites and app usage data?")) {
+        localStorage.clear();
+        location.reload();
+      }
+    }
+
+    // Toast Alert Helper
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.innerText = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+  </script>
+</body>
+</html>
